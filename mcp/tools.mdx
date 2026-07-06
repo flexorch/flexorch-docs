@@ -1,6 +1,6 @@
 ---
 title: Tool Reference
-description: Complete parameter documentation for all 6 FlexOrch MCP tools.
+description: Complete parameter documentation for all 8 FlexOrch MCP tools.
 ---
 
 ## process_document
@@ -259,4 +259,105 @@ Binary formats (`parquet`, `hf`) are not supported via MCP — download them dir
   "content": "{\"invoice_number\":\"FTR-2024-001\",\"total_amount\":12450.0}\n...",
   "byte_count": 4821
 }
+```
+
+---
+
+## dataset.index
+
+<Note>
+  Requires a **Pro or Enterprise** plan.
+</Note>
+
+Trigger semantic vector indexing for a built dataset. Must be called before `dataset.chunks`. Indexing is idempotent — calling it again on an already-indexed dataset is safe.
+
+**Parameters**
+
+| Parameter | Type | Default | Description |
+|-----------|------|---------|-------------|
+| `dataset_id` | integer | required | ID of the built dataset (from `get_job_status` after `build_dataset`). |
+
+**Returns**
+
+```json
+{
+  "dataset_id": 89,
+  "status": "indexing",
+  "message": "Indexing started. Check back in 10–60 seconds.",
+  "index_hint": "Use dataset.chunks(89) after indexing completes to retrieve RAG-ready chunks."
+}
+```
+
+On plan error:
+
+```json
+{
+  "isError": true,
+  "error": "Semantic indexing requires a Pro plan. Upgrade at app.flexorch.com/settings."
+}
+```
+
+Indexing typically completes in 10–60 seconds depending on dataset size. There is no async status poll for this tool — wait a few seconds and proceed to `dataset.chunks`.
+
+---
+
+## dataset.chunks
+
+<Note>
+  Requires a **Pro or Enterprise** plan. Index the dataset first with `dataset.index`.
+</Note>
+
+Retrieve LangChain/LlamaIndex-ready text chunks from an indexed dataset. Supports quality filtering and pagination.
+
+**Parameters**
+
+| Parameter | Type | Default | Description |
+|-----------|------|---------|-------------|
+| `dataset_id` | integer | required | ID of the indexed dataset. |
+| `min_quality` | string | `"B"` | Minimum quality grade to include. `"B"` returns A and B grade chunks. |
+| `pii_masked_only` | boolean | `false` | When `true`, only return chunks where PII was detected and masked. |
+| `page` | integer | `1` | Page number (1-indexed). |
+| `page_size` | integer | `20` | Chunks per page, max 100. |
+
+**Returns**
+
+```json
+{
+  "dataset_id": 89,
+  "chunks": [
+    {
+      "chunk_id": "abc-001",
+      "chunk_index": 0,
+      "text": "Invoice FTR-2024-001 from [MASKED_NAME] for €12,450...",
+      "token_count": 84,
+      "metadata": {
+        "quality_grade": "A",
+        "pii_masked": true,
+        "doc_type": "invoice",
+        "language": "tr"
+      }
+    }
+  ],
+  "chunk_count": 20,
+  "total": 47,
+  "page": 1,
+  "page_size": 20,
+  "has_more": true
+}
+```
+
+On plan error:
+
+```json
+{
+  "isError": true,
+  "error": "Chunk listing requires a Pro plan. Upgrade at app.flexorch.com/settings."
+}
+```
+
+**RAG workflow with MCP:**
+
+```
+process_document → get_job_status → build_dataset → get_job_status
+→ dataset.index → (wait ~30s) → dataset.chunks → embed + query
 ```

@@ -72,7 +72,11 @@
         "guides/datasets",
         "guides/pii-privacy",
         "guides/quality-scores",
-        "guides/webhooks"
+        "guides/webhooks",
+        "guides/rag-pipeline",
+        "guides/langchain",
+        "guides/llamaindex",
+        "guides/chunk-quality"
       ]
     },
     {

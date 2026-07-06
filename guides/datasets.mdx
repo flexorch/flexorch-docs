@@ -34,8 +34,8 @@ curl -X POST https://api.flexorch.com/v1/datasets \
 | Markdown | `.md` | RAG — LlamaIndex, LangChain |
 | XML | `.xml` | Enterprise integrations |
 | XLSX | `.xlsx` | Excel-based workflows |
-| HuggingFace Arrow | `.arrow` | `datasets.load_from_disk()` |
-| RAG chunks | `.json` | Semantic chunking with metadata |
+| HuggingFace Arrow | `zip` | `datasets.load_from_disk()` — Arrow IPC with metadata |
+| RAG chunks | `.json` | Semantic chunking — LangChain / LlamaIndex compatible |
 
 ---
 
@@ -46,6 +46,29 @@ curl "https://api.flexorch.com/v1/datasets/{id}/export?format=jsonl" \
   -H "X-API-KEY: dfx_your_key_here" \
   -o output.jsonl
 ```
+
+### RAG export with quality filtering
+
+Pass `min_quality` to exclude low-quality chunks before export:
+
+```bash
+# Export only A and B grade chunks as RAG JSON
+curl "https://api.flexorch.com/v1/datasets/{id}/export?format=rag&min_quality=B" \
+  -H "X-API-KEY: dfx_your_key_here" \
+  -o chunks.json
+
+# Export as HuggingFace Arrow dataset (zip)
+curl "https://api.flexorch.com/v1/datasets/{id}/export?format=hf&min_quality=B" \
+  -H "X-API-KEY: dfx_your_key_here" \
+  -o dataset.zip
+```
+
+| `min_quality` value | Included grades |
+|--------------------|----------------|
+| `A` | A only |
+| `B` (recommended) | A, B |
+| `C` | A, B, C |
+| omit | All grades |
 
 ---
 
@@ -59,6 +82,54 @@ curl "https://api.flexorch.com/v1/datasets/{id}/profile" \
 ```
 
 Returns quality grade distribution, PII type summary, average score, and available export formats.
+
+---
+
+## Chunks API
+
+<Note>
+  Available on **Pro and Enterprise** plans.
+</Note>
+
+Retrieve individual text chunks with quality and PII filters:
+
+```bash
+curl "https://api.flexorch.com/v1/datasets/{id}/chunks?quality_grade=A,B&pii_masked=true&page=1&page_size=20" \
+  -H "X-API-KEY: dfx_your_key_here"
+```
+
+**Query parameters:**
+
+| Parameter | Description |
+|-----------|-------------|
+| `quality_grade` | Comma-separated grades to include, e.g. `A,B` |
+| `pii_masked` | `true` / `false` — filter by PII masking status |
+| `page` | Page number (1-indexed) |
+| `page_size` | Chunks per page, max 100 |
+
+**Response:**
+
+```json
+{
+  "data": {
+    "chunks": [
+      {
+        "chunk_id": "abc-001",
+        "chunk_index": 0,
+        "text": "Invoice FTR-2024-001 from [MASKED_NAME]...",
+        "token_count": 84,
+        "metadata": { "quality_grade": "A", "pii_masked": true }
+      }
+    ],
+    "total": 47,
+    "page": 1,
+    "page_size": 20,
+    "has_more": true
+  }
+}
+```
+
+See the [RAG pipeline guide](/guides/rag-pipeline) for a complete integration walkthrough.
 
 ---
 
@@ -81,7 +152,7 @@ Then search:
 curl -X POST "https://api.flexorch.com/v1/search" \
   -H "X-API-KEY: dfx_your_key_here" \
   -H "Content-Type: application/json" \
-  -d '{"query": "invoices over 10000 EUR from Germany", "top_k": 5}'
+  -d '{"query": "invoices over 10000 EUR from Germany", "top_k": 5, "mode": "hybrid"}'
 ```
 
 ---
