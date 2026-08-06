@@ -11,7 +11,7 @@ Download a document from a URL and submit it to the FlexOrch pipeline for classi
 
 | Parameter | Type | Default | Description |
 |-----------|------|---------|-------------|
-| `file_url` | string | required | Public HTTP/HTTPS URL of the document. Supports PDF, DOCX, TXT, XLSX, HTML, XML, EML, JPG, PNG, TIFF. Max 50 MB. |
+| `file_url` | string | required | Public HTTP/HTTPS URL of the document. Supports PDF, DOCX, PPTX, TXT, XLSX, HTML, XML, EML, MSG, JPG, PNG, TIFF. Max 5 MB. |
 | `mask_pii` | boolean | `true` | Mask detected PII in extracted fields. When `false`, raw values are returned. |
 | `document_type` | string | `"auto"` | Classification hint. Auto-detected if omitted. Values: `invoice`, `expense_report`, `purchase_order`, `sales_proposal`, `bank_statement`, `payroll`, `auto`. |
 
@@ -30,7 +30,7 @@ On error:
 ```json
 {
   "isError": true,
-  "error": "File exceeds size limit. Max 50 MB."
+  "error": "File exceeds size limit. Max 5 MB."
 }
 ```
 

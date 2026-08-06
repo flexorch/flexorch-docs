@@ -11,16 +11,23 @@ FlexOrch accepts the following formats:
 |----------|-----------|
 | Documents | `.pdf`, `.docx`, `.txt` |
 | Spreadsheets | `.xlsx` |
+| Presentations | `.pptx` |
 | Web / markup | `.html`, `.htm` |
 | Email | `.eml`, `.msg` |
 | E-invoices | `.xml` (UBL/Peppol, GİB TR, FatturaPA, XRechnung, ZUGFeRD) |
 | Images | `.jpg`, `.jpeg`, `.png`, `.tiff` |
 
-Image files and scanned PDFs are processed with OCR automatically.
+Image files and scanned PDFs are processed with OCR automatically. Scanned pages are also automatically deskewed (rotation and small-angle tilt correction) before OCR runs.
 
 <Note>
   CSV files are not supported for upload — use XLSX for tabular data.
 </Note>
+
+FlexOrch also checks the actual file content, not just the extension — if a
+file's content doesn't match its extension (e.g. a PDF renamed to `.docx`),
+it's automatically routed to the correct parser when the real type is
+supported, or rejected with `EXTENSION_MISMATCH` when it isn't. See
+[Common error codes](/api-reference/introduction#common-error-codes).
 
 ---
 
@@ -92,14 +99,9 @@ See [Connectors](/connectors/overview) for setup instructions.
 
 ## File size limits
 
-| Plan | Max file size |
-|------|--------------|
-| Trial | 10 MB |
-| Starter | 25 MB |
-| Pro | 50 MB |
-| Enterprise | Configurable |
+The maximum file size is **5 MB per file**, the same across all plans. Files exceeding the limit return `400 FILE_TOO_LARGE`.
 
-Files exceeding the limit return `413 FILE_TOO_LARGE`.
+Encrypted PDFs are rejected with `ENCRYPTED_PDF` — remove the password before uploading. Very long documents are also capped independently of file size, since a small file can still be complex enough to slow down processing: PDFs over 300 pages return `PDF_TOO_MANY_PAGES`, and XLSX sheets over 50,000 rows return `XLSX_TOO_MANY_ROWS`. Split the file and upload the parts separately if you hit either limit.
 
 ---
 

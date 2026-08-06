@@ -19,13 +19,17 @@ FlexOrch reads raw text from the document:
 
 - **PDF (text-based):** Direct text extraction
 - **PDF (scanned / image-heavy):** OCR is applied automatically when the text layer is insufficient
-- **DOCX / TXT / HTML:** Direct parse
+- **DOCX / PPTX / TXT / HTML:** Direct parse — table content is included for DOCX and PPTX, not just paragraph text
 - **XLSX:** Cell values extracted row by row
 - **EML / MSG:** Body + headers, with HTML stripped
 - **XML e-invoices:** Structured fields parsed natively (FatturaPA, UBL/Peppol, GİB, XRechnung, ZUGFeRD)
 - **Images (JPG, PNG, TIFF):** OCR always applied
 
 The `ocr_confidence` score (0–1) is recorded when OCR runs. Values below 0.7 cap the quality grade at C.
+
+Before OCR runs, scanned pages are automatically deskewed: a coarse 90°/180°/270° orientation check corrects sideways or upside-down scans, then a fine-angle check straightens small tilts (a few degrees) from the scanner or camera. This runs on every scanned page — you don't need to pre-process anything.
+
+FlexOrch also verifies file content against the declared extension before extraction starts, so a mislabeled file (wrong or renamed extension) is routed to the correct parser automatically instead of failing or being misread.
 
 ---
 

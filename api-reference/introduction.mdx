@@ -51,8 +51,12 @@ Errors:
 | `QUOTA_EXCEEDED` | 429 | Credit limit reached |
 | `RATE_LIMIT_EXCEEDED` | 429 | RPM limit reached |
 | `PLAN_UPGRADE_REQUIRED` | 403 | Feature not available on your plan |
-| `FILE_TOO_LARGE` | 413 | File exceeds plan limit |
-| `UNSUPPORTED_FILE` | 415 | File type not supported |
+| `FILE_TOO_LARGE` | 400 | File exceeds the 5 MB limit (flat across all plans) |
+| `UNSUPPORTED_FILE` | 400 | File extension not supported |
+| `EXTENSION_MISMATCH` | 400 | File content doesn't match its extension, and the detected type isn't supported either |
+| `ENCRYPTED_PDF` | 400 | PDF is password-protected — remove the password and re-upload |
+| `PDF_TOO_MANY_PAGES` | 400 | PDF exceeds 300 pages |
+| `XLSX_TOO_MANY_ROWS` | 400 | XLSX sheet exceeds 50,000 rows |
 
 ## Auto-generated reference
 
