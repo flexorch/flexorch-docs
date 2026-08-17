@@ -21,24 +21,26 @@ pip install flexorch-sdk
 ## Full example
 
 ```python
-from flexorch_sdk import FlexOrch
+from flexorch_sdk import FlexOrchClient
 
-client = FlexOrch()  # reads FLEXORCH_API_KEY from env
+client = FlexOrchClient()  # reads FLEXORCH_API_KEY from env
 
 # 1 — Upload and process a document
-job = client.jobs.upload("invoice.pdf")
-print(job.id)  # "job_abc123"
+job = client.process("invoice.pdf")
+print(job.id)  # 1234
 
 # 2 — Wait for the pipeline to finish
-done = job.wait_until_done(timeout=120)
+done = job.wait(timeout=120)
 print(done.status)         # "completed"
 print(done.quality_grade)  # "A"
 
-# 3 — Build a dataset from this job
-dataset = client.datasets.build(name="q1-invoices", job_ids=[done.id])
+# 3 — Build a dataset from this job (a completed job has no dataset yet —
+#     building one is a separate, explicit step)
+build_job = done.build_dataset(name="q1-invoices")
+dataset = build_job.wait().dataset()
 
 # 4 — Export as JSONL for fine-tuning
-client.datasets.export(dataset.id, format="jsonl", path="output.jsonl")
+dataset.export("jsonl", path="output.jsonl")
 
 print("Done — output.jsonl written")
 ```
@@ -49,25 +51,32 @@ print("Done — output.jsonl written")
 
 ```python
 from flexorch_sdk import (
-    FlexOrch,
+    FlexOrchClient,
     JobFailedError,
-    JobTimeoutError,
+    TimeoutError,
     QuotaError,
 )
 
-client = FlexOrch()
+client = FlexOrchClient()
 
 try:
-    job = client.jobs.upload("document.pdf")
-    done = job.wait_until_done(timeout=120)
+    job = client.process("document.pdf")
+    done = job.wait(timeout=120)
     print(done.quality_grade)
 except JobFailedError as e:
-    print("Processing failed:", e.reason)
-except JobTimeoutError as e:
+    print("Processing failed:", e.failure_reason)
+except TimeoutError as e:
     print("Timed out waiting for job:", e.job_id)
 except QuotaError:
     print("Credit quota exceeded — upgrade your plan")
 ```
+
+<Note>
+  The SDK's timeout error is exported as `TimeoutError` (shadowing the Python
+  builtin within this import) — there is no separate `JobTimeoutError` in the
+  Python package. The TypeScript SDK uses `JobTimeoutError` instead; see the
+  [TypeScript quickstart](/sdk/typescript/quickstart).
+</Note>
 
 ---
 

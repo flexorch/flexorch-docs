@@ -28,20 +28,20 @@ const client = new FlexOrchClient(process.env.FLEXORCH_API_KEY!);
 
 // 1 — Upload and process a document
 const job = await client.process('invoice.pdf');
-console.log(job.id);      // "job_abc123"
+console.log(job.id);      // 1234
 
 // 2 — Wait for the pipeline to finish
-const done = await job.wait({ timeout: 120 });
+const done = await job.wait({ timeout: 120 });  // seconds
 console.log(done.status);        // "completed"
 console.log(done.qualityGrade);  // "A"
 
-// 3 — Build a dataset from this job
-const response = await client.datasets.list({ pageSize: 1 });
-// or build directly via REST — see Datasets page
+// 3 — Build a dataset from this job (a completed job has no dataset yet —
+//     building one is a separate, explicit step)
+const buildJob = await done.buildDataset({ name: 'q1-invoices' });
+const dataset = await (await buildJob.wait()).dataset();
 
 // 4 — Export as JSONL for fine-tuning
-const dataset = await client.datasets.get('ds_xyz');
-const bytes = await dataset.export('jsonl');
+const bytes = await dataset!.export('jsonl');
 await writeFile('output.jsonl', bytes);
 
 console.log('Done — output.jsonl written');
@@ -67,7 +67,7 @@ try {
   console.log(done.qualityGrade);
 } catch (err) {
   if (err instanceof JobFailedError) {
-    console.error('Processing failed:', err.reason);
+    console.error('Processing failed:', err.failureReason);
   } else if (err instanceof JobTimeoutError) {
     console.error('Timed out waiting for job:', err.jobId);
   } else if (err instanceof QuotaError) {

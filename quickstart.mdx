@@ -20,33 +20,38 @@ description: Process your first document and export a dataset in under 5 minutes
   </Step>
   <Step title="Upload a document">
     ```python
-    from flexorch_sdk import FlexOrch
+    import os
+    from flexorch_sdk import FlexOrchClient
 
-    client = FlexOrch(api_key="dfx_your_key_here")
+    client = FlexOrchClient(os.environ["FLEXORCH_API_KEY"])
 
-    job = client.jobs.upload("invoice.pdf")
-    print(job.id)  # job_abc123
+    job = client.process("invoice.pdf")
+    print(job.id)  # 1234
     ```
   </Step>
   <Step title="Wait for processing">
     ```python
-    result = job.wait_until_done(timeout=120)
+    result = job.wait(timeout=120)
 
     print(result.status)         # "completed"
     print(result.quality_grade)  # "A"
-    print(result.pii_count)      # 3
-    print(result.detected_language)  # "tr"
+    print(result.quality_score)  # 0.91
+    print(result.degraded)       # False — True if structured extraction
+                                  # partially failed but the job still succeeded
     ```
   </Step>
   <Step title="Build a dataset and export">
+    Building a dataset is a separate, explicit step — a completed job doesn't
+    have one until you build it.
+
     ```python
-    dataset = client.datasets.build(job_ids=[job.id])
+    dataset = result.build_dataset().wait().dataset()
 
     # Export as JSONL for fine-tuning
-    client.datasets.export(dataset.id, format="jsonl", path="./output.jsonl")
+    dataset.export("jsonl", path="./output.jsonl")
 
     # Or export as Parquet for analytics
-    client.datasets.export(dataset.id, format="parquet", path="./output.parquet")
+    dataset.export("parquet", path="./output.parquet")
     ```
   </Step>
 </Steps>
@@ -63,21 +68,29 @@ description: Process your first document and export a dataset in under 5 minutes
   </Step>
   <Step title="Upload and wait">
     ```typescript
-    import { FlexOrch } from 'flexorch-sdk';
+    import { FlexOrchClient } from 'flexorch-sdk';
 
-    const client = new FlexOrch({ apiKey: 'dfx_your_key_here' });
+    const client = new FlexOrchClient(process.env.FLEXORCH_API_KEY);
 
-    const job = await client.jobs.upload('invoice.pdf');
-    const result = await job.waitUntilDone({ timeout: 120_000 });
+    const job = await client.process('invoice.pdf');
+    const result = await job.wait({ timeout: 120 });  // seconds
 
     console.log(result.qualityGrade);  // "A"
-    console.log(result.piiCount);      // 3
+    console.log(result.qualityScore);  // 0.91
     ```
   </Step>
-  <Step title="Export">
+  <Step title="Build a dataset and export">
+    Building a dataset is a separate, explicit step — a completed job doesn't
+    have one until you build it.
+
     ```typescript
-    const dataset = await client.datasets.build({ jobIds: [job.id] });
-    await client.datasets.export(dataset.id, { format: 'jsonl', path: './output.jsonl' });
+    import * as fs from 'node:fs/promises';
+
+    const built = await result.buildDataset();
+    const dataset = await (await built.wait()).dataset();
+
+    const bytes = await dataset.export('jsonl');
+    await fs.writeFile('./output.jsonl', bytes);
     ```
   </Step>
 </Steps>
@@ -94,34 +107,42 @@ description: Process your first document and export a dataset in under 5 minutes
       -F "files=@invoice.pdf"
     ```
 
-    Response:
+    Response (`202 Accepted` — the same multi-file-capable shape used for
+    batch uploads, with one entry in `jobs` for a single file):
     ```json
     {
+      "status": "accepted",
       "data": {
-        "job_ids": ["job_abc123"],
-        "status": "queued"
-      }
+        "accepted": 1,
+        "rejected": [],
+        "jobs": [{ "filename": "invoice.pdf", "job_id": 1234, "status": "queued" }]
+      },
+      "error": null,
+      "meta": { "poll": "/v1/jobs/1234" }
     }
     ```
   </Step>
   <Step title="Poll for completion">
     ```bash
-    curl https://api.flexorch.com/v1/jobs/job_abc123 \
+    curl https://api.flexorch.com/v1/jobs/1234 \
       -H "X-API-KEY: dfx_your_key_here"
     ```
 
-    Completed response includes `quality.grade`, `pii_findings_count`, `detected_language`, and extracted fields.
+    Completed response includes `processing_summary.quality` (grade, score),
+    `processing_summary.privacy` (PII findings), `processing_summary.execution_id`
+    (needed for the next step), and `execution_summary.degraded`.
   </Step>
   <Step title="Build and export a dataset">
     ```bash
-    # Build
-    curl -X POST https://api.flexorch.com/v1/datasets \
+    # Build — execution_id comes from the completed job's processing_summary
+    curl -X POST https://api.flexorch.com/v1/datasets/build-from-execution/{execution_id} \
       -H "X-API-KEY: dfx_your_key_here" \
       -H "Content-Type: application/json" \
-      -d '{"name": "my-dataset", "execution_ids": ["exec_xyz"]}'
+      -d '{"name": "my-dataset"}'
 
-    # Export (returns a file download)
-    curl https://api.flexorch.com/v1/datasets/{id}/export?format=jsonl \
+    # Poll the returned dataset_build job_id the same way as step 2, then export.
+    # fmt is a path segment (json | jsonl | csv | parquet | md | xml | xlsx | rag | hf):
+    curl https://api.flexorch.com/v1/datasets/{dataset_id}/export/jsonl \
       -H "X-API-KEY: dfx_your_key_here" \
       -o output.jsonl
     ```
