@@ -173,7 +173,8 @@
   ],
   "openapi": "https://api.flexorch.com/openapi.json",
   "footerSocials": {
-    "github": "https://github.com/flexorch"
+    "github": "https://github.com/flexorch",
+    "youtube": "https://www.youtube.com/@FlexOrch"
   },
   "feedback": {
     "thumbsRating": true,
