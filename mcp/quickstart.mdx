@@ -20,7 +20,15 @@ pip install flexorch-mcp
 Verify the installation:
 
 ```bash
-FLEXORCH_API_KEY=dfx_your_key_here flexorch-mcp --check
+export FLEXORCH_API_KEY=dfx_your_key_here
+flexorch-mcp --check
+```
+
+On Windows (PowerShell):
+
+```powershell
+$env:FLEXORCH_API_KEY = "dfx_your_key_here"
+flexorch-mcp --check
 ```
 
 Expected output:
@@ -36,7 +44,10 @@ Tools            : 8 registered
 
 ## 2. Configure Claude Desktop
 
-Add the following to `~/.claude/claude_desktop_config.json` (create the file if it doesn't exist):
+Add the following to your Claude Desktop config file (create it if it doesn't exist):
+
+- macOS: `~/Library/Application Support/Claude/claude_desktop_config.json`
+- Windows: `%APPDATA%\Claude\claude_desktop_config.json`
 
 ```json
 {
