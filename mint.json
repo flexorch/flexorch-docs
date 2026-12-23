@@ -171,7 +171,7 @@
       "pages": ["api-reference/introduction"]
     }
   ],
-  "openapi": "https://api.flexorch.com/openapi.json",
+  "openapi": "api-reference/openapi.json",
   "footerSocials": {
     "github": "https://github.com/flexorch",
     "youtube": "https://www.youtube.com/@FlexOrch"
